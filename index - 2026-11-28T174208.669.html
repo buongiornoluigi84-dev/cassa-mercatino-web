@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#b01e28">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>Cassa Mercatino</title>
+<style>
+:root{--sab:max(var(--sbmin,0px),var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));--red:#b01e28;--green:#1e7a46;--bg:#f6f3ee;--ink:#222;--mut:#777;--warn:#e6a100;--line:#e4ded5;--blue:#2a5bb5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html.native{--sbmin:48px}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{display:flex;flex-direction:column;user-select:none}
+header{background:var(--red);color:#fff;padding:10px 14px;padding-top:max(10px,var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));display:flex;align-items:center;gap:10px}
+header h1{font-size:19px;margin:0;flex:1}
+header button{border:0;background:#fff3;color:#fff;border-radius:10px;padding:7px 11px;font-size:14px}
+#langBtn{font-size:22px;padding:4px 8px;flex:none}
+main{flex:1;overflow:auto;padding:12px;padding-bottom:170px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:var(--sab);z-index:20}
+body.kid nav{display:none}
+body:not(.kid) #kidBtn{display:none}
+.kbig{font-size:60px;font-weight:900;color:var(--green);text-align:center;line-height:1.1}
+.pf{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.pf .l{color:var(--mut);font-size:14px}.pf .r{text-align:right;font-weight:700}
+.profit{font-size:34px;font-weight:900;color:var(--green)}
+.profit.neg{color:var(--red)}
+.warn{background:#fff4d6;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}
+nav button{flex:1;border:0;background:none;padding:10px 0 8px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:20px;font-weight:normal}
+nav button.on{color:var(--red);font-weight:600}
+.view{display:none}.view.on{display:block}
+/* POS grid */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+.prod{background:#fff;border-radius:18px;padding:8px;text-align:center;box-shadow:0 2px 5px #0001;position:relative;border:3px solid transparent}
+.prod:active{transform:scale(.96)}
+.prod.sel{border-color:var(--green)}
+.prod img,.prod .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#f1ece4;display:block}
+.prod .ph{display:flex;align-items:center;justify-content:center;font-size:50px}
+.prod .n{font-size:16px;font-weight:600;line-height:1.2;margin-top:6px;min-height:20px}
+.prod .p{font-size:24px;font-weight:800;color:var(--red)}
+.prod .q{position:absolute;top:2px;left:2px;background:var(--green);color:#fff;font-weight:800;border-radius:20px;min-width:38px;padding:4px 10px;font-size:22px;box-shadow:0 2px 4px #0003}
+.prod .s{position:absolute;top:8px;right:8px;background:#0008;color:#fff;font-size:12px;border-radius:10px;padding:2px 8px}
+.prod .s.low{background:var(--warn)}
+.prod.out img,.prod.out .ph{filter:grayscale(1);opacity:.4}
+.prod.misc{border:3px dashed var(--line);background:#fffbe9}
+.prod.misc .ph{background:#fff3c4;font-size:56px}
+.mdisp{font-size:56px;font-weight:900;text-align:center;background:#fff;border-radius:18px;padding:16px;margin:12px 0}
+.mpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mpad button{padding:20px;font-size:28px;font-weight:800;border:0;border-radius:16px;background:#fff;box-shadow:0 2px 4px #0001}
+.mpad button:active{transform:scale(.95)}
+.prod .deal{position:absolute;left:8px;right:8px;top:calc(100% - 92px);background:#e6a100;color:#fff;font-weight:800;font-size:15px;border-radius:8px;padding:3px 4px;box-shadow:0 2px 4px #0003}
+.offl{color:var(--green);font-weight:700;font-size:14px}
+.prod .fin{position:absolute;left:0;right:0;top:38%;font-weight:900;font-size:22px;color:var(--red);transform:rotate(-12deg)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-size:15px;white-space:nowrap}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.paybar{position:fixed;left:0;right:0;bottom:calc(58px + var(--sab));padding:10px 12px;z-index:15;display:flex;gap:10px;background:linear-gradient(transparent,var(--bg) 30%)}
+body.kid .paybar{bottom:var(--sab)}
+.paybar.hide{display:none}
+.paybar .go{flex:1;background:var(--green);color:#fff;border:0;border-radius:18px;padding:16px;font-size:26px;font-weight:800;box-shadow:0 3px 10px #0003}
+.paybar .x{background:#fff;border:2px solid var(--line);border-radius:18px;font-size:16px;padding:0 16px;font-weight:700;color:var(--red)}
+/* generic */
+.btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;background:var(--red);color:#fff}
+.btn.sec{background:#e9e3da;color:var(--ink)}
+.btn.grn{background:var(--green)}
+.btn.sm{padding:7px 11px;font-size:13px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.35}
+.card{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0001}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.list .it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.list .it:last-child{border:0}
+.list img,.list .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#f1ece4;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px}
+.mut{color:var(--mut);font-size:13px}
+.big{font-size:28px;font-weight:800}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.stats .card{margin:0}.stats .v{font-size:22px;font-weight:800}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:17px;background:#fff;color:var(--ink);user-select:text}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:8px;background:#eee;margin-left:4px}
+.tag.cash{background:#e7f4ec;color:var(--green)}.tag.card{background:#e6eefb;color:var(--blue)}
+.empty{text-align:center;color:var(--mut);padding:40px 16px;font-size:16px}
+.bar{height:8px;border-radius:4px;background:var(--red);margin-top:4px}
+/* full screens */
+.screen{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;padding:14px;padding-top:max(14px,var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));padding-bottom:max(14px,var(--sab));overflow:auto}
+.screen.on{display:flex}
+.screen h2{margin:0;font-size:22px}
+.back{border:0;background:#e9e3da;border-radius:12px;padding:10px 14px;font-size:17px;font-weight:700}
+.totbox{background:#fff;border-radius:18px;padding:14px;text-align:center;margin:10px 0;box-shadow:0 2px 5px #0001}
+.totbox .l{font-size:16px;color:var(--mut);font-weight:600}
+.totbox .v{font-size:52px;font-weight:900;line-height:1.1}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:24px;font-weight:700}
+.qty b{font-size:22px;min-width:24px;text-align:center}
+.paychoice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}
+.paychoice button{border:0;border-radius:20px;padding:22px 8px;font-size:22px;font-weight:800;color:#fff}
+.paychoice .c{background:var(--green)}.paychoice .k{background:var(--blue)}
+.paychoice span{display:block;font-size:44px}
+/* money */
+.money{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.note{width:86px;height:50px;border-radius:8px;color:#fff;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;border:0;box-shadow:inset 0 0 0 3px #fff6,0 2px 4px #0003;position:relative}
+.coin{width:58px;height:58px;border-radius:50%;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;border:0;box-shadow:inset 0 0 0 4px #0002,0 2px 4px #0003;color:#333;position:relative}
+.coin.gold{background:radial-gradient(#ffe27a,#d4a514)}
+.coin.bi{background:radial-gradient(#ffe27a 55%,#c9c9c9 56%)}
+.coin.silver{background:radial-gradient(#f2f2f2,#a9a9a9)}
+.coin.copper{background:radial-gradient(#e9a36b,#a8582a);color:#fff}
+.money .x2{position:absolute;top:-8px;right:-8px;background:var(--ink);color:#fff;border-radius:12px;font-size:14px;padding:2px 7px}
+.money button:active{transform:scale(.92)}
+.recv{font-size:20px;text-align:center;margin:6px 0}
+.change{background:#fff;border-radius:18px;padding:14px;text-align:center;margin:10px 0;border:3px solid var(--green)}
+.change .v{font-size:44px;font-weight:900;color:var(--green)}
+.change.need{border-color:var(--warn)}.change.need .v{color:var(--warn)}
+.done{border:0;border-radius:20px;padding:20px;font-size:26px;font-weight:900;background:var(--green);color:#fff;width:100%;margin-top:auto}
+.done:disabled{background:#bbb}
+#scrOk{align-items:center;justify-content:center;text-align:center;background:var(--green);color:#fff}
+#scrOk .i{font-size:120px}#scrOk .t{font-size:36px;font-weight:900}
+/* sheet modal */
+.modal{position:fixed;inset:0;background:#0007;z-index:60;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + var(--sab))}
+.sheet h2{margin:0 0 10px;font-size:19px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;opacity:0;transition:.25s;pointer-events:none;font-size:15px}
+.toast.on{opacity:1}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.pinpad button{padding:18px;font-size:24px;font-weight:700;border:0;border-radius:14px;background:#fff}
+.pindots{text-align:center;font-size:34px;letter-spacing:12px;min-height:44px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hdrName">Cassa Mercatino</h1>
+  <button id="langBtn" onclick="toggleLang()">🇬🇧</button>
+  <button id="kidBtn" onclick="openKidStats()">📊 Vendite</button>
+  <button id="lockBtn" onclick="toggleLock()">🔒</button>
+</header>
+<main>
+  <section class="view on" id="v-cassa">
+    <div class="chips" id="catChips"></div>
+    <div class="grid" id="posGrid"></div>
+  </section>
+
+  <section class="view" id="v-prod">
+    <div class="row" style="margin-bottom:10px">
+      <input class="grow" id="prodSearch" placeholder="Cerca prodotto…">
+      <button class="btn grn" onclick="editProduct()">+ Nuovo</button>
+    </div>
+    <div class="card"><div class="row"><div class="grow"><div class="mut">Pezzi in magazzino</div><div class="big" id="stockTot">0</div></div><div style="text-align:right"><div class="mut">Valore a listino</div><div class="big" id="stockVal">£0</div></div></div></div>
+    <div class="card list" id="prodList"></div>
+  </section>
+
+  <section class="view" id="v-sales">
+    <select id="dayPick" style="margin-bottom:10px"></select>
+    <div class="card">
+      <div class="row"><b class="grow" id="pTitleSel">Profitto</b><span class="mut" id="pMargin"></span></div>
+      <div class="profit" id="pProfit">£0</div>
+      <div class="pf" style="margin-top:8px">
+        <span class="l">Incasso</span><span class="r" id="sTot">£0</span>
+        <span class="l">Costo merce venduta</span><span class="r" id="pCost">£0</span>
+        <span class="l">Sconti fatti</span><span class="r" id="pDisc">£0</span>
+        <span class="l">Pezzi venduti</span><span class="r" id="pPcs">0</span>
+        <span class="l">Scontrini</span><span class="r" id="sCount">0</span>
+      </div>
+      <div id="pWarn"></div>
+    </div>
+    <div class="card" id="allBox">
+      <b>Totale mercatino (tutti i giorni)</b>
+      <div class="pf" style="margin-top:6px">
+        <span class="l">Incasso totale</span><span class="r" id="aTot">£0</span>
+        <span class="l">Profitto totale</span><span class="r" id="aProfit" style="color:var(--green)">£0</span>
+      </div>
+    </div>
+    <div class="card"><div class="mut">💵 Contanti in cassa (con fondo cassa)</div><div class="big" id="sCash">£0</div></div>
+    <div class="card"><b>Per prodotto</b><div class="mut">pezzi · incasso · profitto</div><div id="topList" class="list"></div></div>
+    <div class="card"><b>Scontrini</b><div id="saleList" class="list"></div></div>
+  </section>
+
+  <section class="view" id="v-set">
+    <div class="card">
+      <b>Till e Back Office</b>
+      <p class="mut">Con il PIN impostato, l'app si apre sempre nel <b>Till</b>. Il <b>Back Office</b> (magazzino, vendite, impostazioni) si apre solo col PIN: tocca “🔓 Back Office” in alto.</p>
+      <div class="row"><span class="grow" id="pinState"></span><button class="btn sec sm" onclick="setPin()">Imposta PIN</button><button class="btn sec sm" id="pinDel" onclick="removePin()">Togli PIN</button></div>
+    </div>
+    <div class="card">
+      <label style="margin-top:0">Nome banco / mercatino</label>
+      <input id="setName" onchange="saveSettings()">
+      <label>Avviso scorta bassa (pezzi)</label>
+      <input id="setLow" type="number" min="0" onchange="saveSettings()">
+      <label>Fondo cassa iniziale (contanti, £)</label>
+      <input id="setFloat" type="number" step="0.01" min="0" onchange="saveSettings()">
+    </div>
+    <div class="card">
+      <b>Salvataggio sul telefono</b>
+      <p class="mut" id="fileState" style="font-size:14px"></p>
+    </div>
+    <div class="card">
+      <b>Importa prodotti</b>
+      <p class="mut">Carica un file prodotti (foto, prezzi, offerte) preparato a parte. Vendite, PIN e impostazioni restano.</p>
+      <button class="btn grn" onclick="$('impProd').click()">⬆ Importa prodotti</button>
+      <input type="file" id="impProd" accept=".json,application/json" style="display:none" onchange="importProducts(this)">
+    </div>
+    <div class="card">
+      <b>Backup manuale</b>
+      <p class="mut">Copia extra da tenere dove vuoi (WhatsApp, Drive…). “Ripristina” carica un file di backup.</p>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn grn" onclick="exportJSON()">⬇ Backup completo</button>
+        <button class="btn sec" onclick="$('impFile').click()">⬆ Ripristina</button>
+        <button class="btn sec" onclick="exportCSV()">Vendite CSV</button>
+      </div>
+      <input type="file" id="impFile" accept=".json,application/json" style="display:none" onchange="importJSON(this)">
+    </div>
+    <div class="card">
+      <b>Azzera</b>
+      <p class="mut">Cancella solo lo storico vendite (prodotti e scorte restano).</p>
+      <button class="btn" onclick="clearSales()">Cancella vendite</button>
+    </div>
+    <p class="mut" style="text-align:center" id="verFoot"></p>
+  </section>
+</main>
+
+<div class="paybar hide" id="payBar">
+  <button class="x" onclick="clearCart()">✕</button>
+  <button class="go" onclick="openPay()">PAGA <span id="barTot">£0</span> ›</button>
+</div>
+
+<nav>
+  <button class="on" data-v="cassa"><b>🧾</b>Cassa</button>
+  <button data-v="prod"><b>📦</b>Magazzino</button>
+  <button data-v="sales"><b>📊</b>Vendite</button>
+  <button data-v="set"><b>⚙️</b>Impostazioni</button>
+</nav>
+
+<!-- SCREEN 1: riepilogo + scelta pagamento -->
+<div class="screen" id="scrPay">
+  <div class="row"><button class="back" onclick="closeScr('scrPay')">‹ Indietro</button><h2 class="grow" style="text-align:right">Conto</h2></div>
+  <div class="card list" id="payList" style="margin-top:10px"></div>
+  <div id="discBox" class="card" style="display:none">
+    <div class="row"><span class="grow mut">Sconto (Back Office)</span><input id="cDisc" type="number" step="0.01" min="0" inputmode="decimal" style="width:110px" oninput="renderPayTot()"></div>
+  </div>
+  <div class="totbox"><div class="l">TOTALE</div><div class="v" id="payTot">£0</div></div>
+  <div class="paychoice" style="grid-template-columns:1fr">
+    <button class="c" onclick="openCash()"><span>💵</span>Incassa</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: contanti -->
+<div class="screen" id="scrCash">
+  <div class="row"><button class="back" onclick="closeScr('scrCash')">‹ Indietro</button><h2 class="grow" style="text-align:right">Contanti</h2></div>
+  <div class="totbox" style="padding:8px"><div class="l">DA PAGARE</div><div class="v" style="font-size:40px" id="cashTot">£0</div></div>
+  <div style="text-align:center;font-weight:700;margin:4px 0 8px">Tocca i soldi che ti dà il cliente:</div>
+  <div class="money" id="recvBtns"></div>
+  <div class="recv">Ricevuti: <b id="recvTot">£0.00</b> <button class="btn sec sm" onclick="recv=0;renderCash()">Ricomincia</button></div>
+  <div class="change" id="chgBox"><div class="l" id="chgLbl"></div><div class="v" id="chgVal"></div><div class="money" id="chgCoins" style="margin-top:8px"></div></div>
+  <button class="done" id="cashDone" onclick="confirmSale('cash')">✔ FATTO</button>
+</div>
+
+<!-- SCREEN: Misc -->
+<div class="screen" id="scrMisc">
+  <div class="row"><button class="back" onclick="closeScr('scrMisc')">‹ Indietro</button><h2 class="grow" style="text-align:right">✏️ Misc</h2></div>
+  <div style="text-align:center;font-weight:700;margin-top:10px">Scrivi il prezzo:</div>
+  <div class="mdisp" id="miscDisp">£0</div>
+  <div class="mpad" id="miscPad"></div>
+  <button class="done" id="miscAdd" onclick="addMisc()" style="margin-top:14px">➕ AGGIUNGI</button>
+</div>
+
+<!-- SCREEN: vendite per il Till -->
+<div class="screen" id="scrKid">
+  <div class="row"><button class="back" onclick="closeScr('scrKid')">‹ Indietro</button><h2 class="grow" style="text-align:right">📊 Le mie vendite</h2></div>
+  <div class="totbox" style="margin-top:14px"><div class="l">OGGI HAI VENDUTO</div><div class="kbig" id="kTot">£0</div><div style="font-size:18px;margin-top:6px" id="kSub"></div></div>
+  <div class="card list" id="kList"></div>
+  <div class="card" style="text-align:center"><div class="mut" style="font-size:15px">Da quando è iniziato il mercatino</div><div style="font-size:30px;font-weight:900" id="kAll">£0</div></div>
+</div>
+
+<!-- SCREEN 4: ok -->
+<div class="screen" id="scrOk" onclick="closeScr('scrOk')"><div class="i">✔</div><div class="t">Grazie!</div><div id="okSub" style="font-size:22px;margin-top:10px"></div></div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal" id="mProd">
+  <div class="sheet">
+    <h2 id="pTitle">Prodotto</h2>
+    <div class="row">
+      <div id="pImgBox" style="width:110px;height:110px;border-radius:14px;background:#f1ece4;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:40px" onclick="$('pFile').click()">📷</div>
+      <div class="grow mut">Tocca il riquadro per fare la foto al prodotto.<br><button class="btn sec sm" style="margin-top:8px" onclick="pImg=null;drawPImg()">Rimuovi foto</button></div>
+    </div>
+    <input type="file" id="pFile" accept="image/*" style="display:none" onchange="loadPImg(this)">
+    <label>Nome (corto, lo legge tuo figlio)</label><input id="pName" maxlength="28">
+    <label>Categoria</label><input id="pCat" list="catList" placeholder="es. Occhiali, Pupazzi, Fidget"><datalist id="catList"></datalist>
+    <div class="row">
+      <div class="grow"><label>Prezzo vendita (£)</label><input id="pPrice" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div class="grow"><label>Costo (£, opz.)</label><input id="pCost" type="number" step="0.01" min="0" inputmode="decimal"></div>
+    </div>
+    <label>🎁 Offerta (opzionale) — es. 4 per £5</label>
+    <div class="row">
+      <input id="pOffQ" type="number" step="1" min="0" inputmode="numeric" placeholder="pezzi" style="text-align:center">
+      <span>per £</span>
+      <input id="pOffP" type="number" step="0.01" min="0" inputmode="decimal" placeholder="prezzo" style="text-align:center">
+    </div>
+    <label>Pezzi in magazzino</label>
+    <div class="row">
+      <button class="btn sec" onclick="bumpStock(-1)">−</button>
+      <input id="pStock" type="number" step="1" inputmode="numeric" style="text-align:center">
+      <button class="btn sec" onclick="bumpStock(1)">+</button>
+      <button class="btn sec" onclick="bumpStock(5)">+5</button>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn sec" id="pDel" onclick="delProduct()">🗑</button>
+      <button class="btn sec grow" onclick="closeM('mProd')">Annulla</button>
+      <button class="btn grn grow" onclick="saveProduct()">Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div class="modal" id="mPin" onclick="if(event.target===this)closeM('mPin')">
+  <div class="sheet">
+    <h2 id="pinTitle">PIN</h2>
+    <div class="pindots" id="pinDots"></div>
+    <div class="pinpad" id="pinPad"></div>
+  </div>
+</div>
+
+<div class="modal" id="mSale" onclick="if(event.target===this)closeM('mSale')"><div class="sheet" id="saleDetail"></div></div>
+<div class="modal" id="mAsk" style="align-items:center;z-index:80"><div class="sheet" style="border-radius:18px;margin:16px;max-width:420px">
+  <div id="askMsg" style="font-size:18px;white-space:pre-line;margin:6px 0 16px"></div>
+  <div class="row"><button class="btn sec grow" id="askNo">No</button><button class="btn grn grow" id="askYes">Sì</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const APP_VERSION='1.6.0';
+const KEY='xmaspos_v1';
+const $=id=>document.getElementById(id);
+let MISC={}, DB, cart={}, catFilter='Tutti', editId=null, pImg=null, unlocked=false, recv=0, pinBuf='', pinCb=null;
+
+/* UK money in pence */
+const MONEY=[
+ {v:5000,l:'£50',t:'note',c:'#c8102e'},{v:2000,l:'£20',t:'note',c:'#6b3fa0'},{v:1000,l:'£10',t:'note',c:'#d9730d'},{v:500,l:'£5',t:'note',c:'#1f8a8a'},
+ {v:200,l:'£2',t:'bi'},{v:100,l:'£1',t:'gold'},{v:50,l:'50p',t:'silver'},{v:20,l:'20p',t:'silver'},{v:10,l:'10p',t:'silver'},{v:5,l:'5p',t:'silver'},{v:2,l:'2p',t:'copper'},{v:1,l:'1p',t:'copper'}];
+const RECV=[5000,2000,1000,500,200,100,50,20,10];
+
+/* ---------- lingua IT / EN ---------- */
+const EN={
+"Cassa":"Till","Magazzino":"Stock","Vendite":"Sales","Impostazioni":"Settings","Tutti":"All",
+"Misc":"Misc","prezzo libero":"any price","FINITO":"SOLD OUT","PAGA":"PAY","Conto":"Bill","‹ Indietro":"‹ Back",
+"Sconto (Back Office)":"Discount (Back Office)","TOTALE":"TOTAL","Incassa":"Take cash","Contanti":"Cash",
+"DA PAGARE":"TO PAY","Tocca i soldi che ti dà il cliente:":"Tap the money the customer gives you:","Ricevuti:":"Received:",
+"Ricomincia":"Start again","Soldi":"Exact","giusti":"money","DAI DI RESTO":"GIVE CHANGE","MANCANO ANCORA":"STILL MISSING",
+"Niente resto 👍":"No change 👍","Tocca i soldi ☝️":"Tap the money ☝️","✔ FATTO":"✔ DONE","Grazie!":"Thank you!",
+"✏️ Misc":"✏️ Misc","Scrivi il prezzo:":"Type the price:","➕ AGGIUNGI":"➕ ADD",
+"📊 Vendite":"📊 Sales","📊 Le mie vendite":"📊 My sales","OGGI HAI VENDUTO":"TODAY YOU SOLD","Da quando è iniziato il mercatino":"Since the market started",
+"Nessuna vendita oggi":"No sales today","Ancora niente… forza! 💪":"Nothing yet… go for it! 💪",
+"Ancora nessun prodotto in magazzino 🙂":"No products in stock yet 🙂","Nessun prodotto con prezzo.":"No products with a price.","Ancora nessun prodotto.":"No products yet.",
+"Vai su 📦 Magazzino e tocca “+ Nuovo”.":"Go to 📦 Stock and tap “+ New”.",
+"+ Nuovo":"+ New","Pezzi in magazzino":"Items in stock","Valore a listino":"Stock value (at price)","Magazzino vuoto.":"Stock is empty.",
+"Tocca “+ Nuovo”, fai la foto e metti prezzo e pezzi.":"Tap “+ New”, take a photo and set price and quantity.","Nessun risultato":"No results",
+"senza prezzo: non appare in cassa":"no price: not shown on the till","pz":"pcs",
+"Nuovo prodotto":"New product","Modifica prodotto":"Edit product","Prodotto":"Product",
+"Tocca il riquadro per fare la foto al prodotto.":"Tap the box to take a photo of the product.","Rimuovi foto":"Remove photo",
+"Nome (corto, lo legge tuo figlio)":"Name (short, your son will read it)","Categoria":"Category","Prezzo vendita (£)":"Selling price (£)",
+"Costo (£, opz.)":"Cost (£, optional)","Annulla":"Cancel","Salva":"Save",
+"Tutto il periodo":"Whole period","Profitto":"Profit","Profitto di oggi":"Today's profit","Profitto del giorno":"Profit for the day","Profitto totale":"Total profit",
+"Incasso":"Takings","Costo merce venduta":"Cost of goods sold","Sconti fatti":"Discounts given","Pezzi venduti":"Items sold","Scontrini":"Receipts",
+"Totale mercatino (tutti i giorni)":"Market total (all days)","Incasso totale":"Total takings","💵 Contanti in cassa (con fondo cassa)":"💵 Cash in till (incl. float)",
+"Per prodotto":"By product","pezzi · incasso · profitto":"items · takings · profit","Nessuna vendita":"No sales","Nessuno scontrino":"No receipts",
+"contanti":"cash","carta":"card","sconto":"discount","Subtotale":"Subtotal","Sconto":"Discount","Totale":"Total","Pagamento":"Payment",
+"Ricevuti / resto":"Received / change","Annulla vendita":"Void sale","Chiudi":"Close",
+"Till e Back Office":"Till and Back Office","Con il PIN impostato, l'app si apre sempre nel":"With a PIN set, the app always opens in the",
+". Il":". The","(magazzino, vendite, impostazioni) si apre solo col PIN: tocca “🔓 Back Office” in alto.":"(stock, sales, settings) only opens with the PIN: tap “🔓 Back Office” at the top.",
+"Imposta PIN":"Set PIN","Togli PIN":"Remove PIN","✅ PIN attivo":"✅ PIN active","⚠ Nessun PIN":"⚠ No PIN",
+"Nome banco / mercatino":"Stall / market name","Avviso scorta bassa (pezzi)":"Low stock warning (items)","Fondo cassa iniziale (contanti, £)":"Opening float (cash, £)",
+"Salvataggio sul telefono":"Saving on the phone","Backup manuale":"Manual backup",
+"Copia extra da tenere dove vuoi (WhatsApp, Drive…). “Ripristina” carica un file di backup.":"Extra copy to keep wherever you like (WhatsApp, Drive…). “Restore” loads a backup file.",
+"⬇ Backup completo":"⬇ Full backup","⬆ Ripristina":"⬆ Restore","Vendite CSV":"Sales CSV","Azzera":"Reset",
+"Cancella solo lo storico vendite (prodotti e scorte restano).":"Deletes only the sales history (products and stock stay).","Cancella vendite":"Delete sales",
+"Salvataggio automatico su file disponibile solo nell'app Android (APK).":"Automatic saving to file is only available in the Android app (APK).",
+"✅ Automatico in":"✅ Automatic to","+ una copia al giorno in":"+ one copy per day in",
+"Sì":"Yes","No":"No","PIN Back Office":"Back Office PIN","Nuovo PIN (4-8 cifre)":"New PIN (4-8 digits)","Ripeti il PIN":"Repeat the PIN",
+"Almeno 4 cifre":"At least 4 digits","PIN sbagliato":"Wrong PIN","Non coincidono":"They don't match","PIN salvato":"PIN saved",
+"Cancello tutto il conto?":"Clear the whole bill?","Annullare questa vendita? I pezzi tornano in magazzino.":"Void this sale? The items go back into stock.",
+"Cancellare TUTTE le vendite? Consiglio: fai prima un backup.":"Delete ALL sales? Tip: make a backup first.","Sicuro?":"Are you sure?","Togliere il PIN?":"Remove the PIN?",
+"Non hai un PIN: dal Till si potrà riaprire il Back Office senza PIN. Continuare? (Imposta il PIN in Impostazioni)":"You have no PIN: the Back Office can be opened from the Till without a PIN. Continue? (Set the PIN in Settings)",
+"Salvato":"Saved","Salvato — senza prezzo non appare in cassa":"Saved — without a price it won't show on the till","Inserisci un nome":"Enter a name",
+"Vendita annullata":"Sale voided","Vendite cancellate":"Sales deleted","Backup ripristinato":"Backup restored","Dati ripristinati":"Data restored",
+"File non valido":"Invalid file","Memoria piena! Elimina qualche foto.":"Memory full! Delete some photos.","⚠ Salvataggio su file non riuscito":"⚠ Saving to file failed",
+"Cerca prodotto…":"Search product…","Offerte":"Offers","Importa prodotti":"Import products","⬆ Importa prodotti":"⬆ Import products",
+"Carica un file prodotti (foto, prezzi, offerte) preparato a parte. Vendite, PIN e impostazioni restano.":"Load a products file (photos, prices, offers) prepared separately. Sales, PIN and settings are kept.",
+"🎁 Offerta (opzionale) — es. 4 per £5":"🎁 Offer (optional) — e.g. 4 for £5","per £":"for £","pezzi":"items","prezzo":"price",
+"Offerta non conveniente: controlla il prezzo":"Offer is not cheaper: check the price","es. Occhiali, Pupazzi, Fidget":"e.g. Glasses, Figures, Fidget"
+};
+const PAT=[
+ [/^(\d+) (pezzo|pezzi) · (\d+) (cliente|clienti)([\s\S]*)$/,(m,a,b,c,d,e)=>`${a} ${a==='1'?'item':'items'} · ${c} ${c==='1'?'customer':'customers'}${e}`],
+ [/^(\d+) pz$/,'$1 pcs'],
+ [/^(.+) l'uno$/,'$1 each'],
+ [/^Resto dato: (.+)$/,'Change given: $1'],
+ [/^Aggiunto Misc (.+)$/,'Added Misc $1'],
+ [/^margine (\d+)%$/,'margin $1%'],
+ [/^(.+) · costo (.+) · margine (.+)$/,'$1 · cost $2 · margin $3'],
+ [/^Scontrino (.+)$/,'Receipt $1'],
+ [/^Oggi — (.+)$/,'Today — $1'],
+ [/^Cassa Mercatino v(.+) · funziona offline$/,'Market Till v$1 · works offline'],
+ [/^Ultimo salvataggio: (.+)$/,'Last saved: $1'],
+ [/^⚠ Errore: (.+)$/,'⚠ Error: $1'],
+ [/^⚠ Non salvato: (.+)$/,'⚠ Not saved: $1'],
+ [/^Documenti\/(.*)$/,'Documents/$1'],
+ [/^Salvato in Documenti\/(.+)$/,'Saved in Documents/$1'],
+ [/^ℹ Misc: (.+) contati tutti come profitto \(non hanno costo\)\.$/,'ℹ Misc: $1 all counted as profit (they have no cost).'],
+ [/^⚠ (\d+) pz venduti senza costo impostato: il profitto reale è più basso\.$/,(m,n)=>`⚠ ${n} ${n==='1'?'item':'items'} sold with no cost set: real profit is lower.`],
+ [/^Eliminare "([\s\S]+)"\? Le vendite passate restano\.$/,'Delete "$1"? Past sales are kept.'],
+ [/^Il magazzino dice che "([\s\S]+)" è finito\.\nVendi lo stesso\?$/,'Stock says "$1" is sold out.\nSell it anyway?'],
+ [/^Ho trovato i dati salvati sul telefono \((\d+) prodotti, (\d+) vendite\)\.\nLi ripristino\?$/,'I found data saved on the phone ($1 products, $2 sales).\nRestore it?'],
+ [/^Ripristinare il backup del ([\s\S]+)\? I dati attuali verranno sostituiti\.$/,'Restore the backup from $1? Current data will be replaced.'],
+ [/^PAGA ?$/,'PAY '],
+ [/^(🎁 )?(\d+) per (£[\d.]+)$/,'$1$2 for $3'],
+ [/^Prodotti importati: (\d+)$/,'Products imported: $1'],
+ [/^Sostituire tutti i prodotti attuali con (\d+) prodotti nuovi\?\nVendite, PIN e impostazioni restano\.$/,'Replace all current products with $1 new products?\nSales, PIN and settings are kept.'],
+ [/^Aggiungere (\d+) prodotti nuovi\?$/,'Add $1 new products?']
+];
+let LANG='it';
+const ORIG=new WeakMap(),PHO=new WeakMap(),MINE=new WeakMap();
+const LOC=()=>LANG==='en'?'en-GB':'it-IT';
+function trStr(s){
+  if(LANG!=='en')return s;const t=s.trim();if(!t)return s;
+  let r=EN[t];
+  if(r==null)for(const [re,f] of PAT){if(re.test(t)){r=t.replace(re,f);break}}
+  return r==null?s:s.replace(t,r);
+}
+function trText(n){
+  if(!n.parentElement||n.parentElement.closest('script,style'))return;
+  if(!ORIG.has(n))ORIG.set(n,n.nodeValue);
+  const v=trStr(ORIG.get(n));MINE.set(n,v);if(n.nodeValue!==v)n.nodeValue=v;
+}
+function trTree(root){
+  if(root.nodeType===3){trText(root);return}
+  if(root.nodeType!==1)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())trText(n);
+  (root.matches&&root.matches('[placeholder]')?[root]:[]).concat([...root.querySelectorAll('[placeholder]')]).forEach(e=>{
+    if(!PHO.has(e))PHO.set(e,e.placeholder);const v=trStr(PHO.get(e));if(e.placeholder!==v)e.placeholder=v});
+}
+const trObs=new MutationObserver(recs=>{
+  for(const r of recs){
+    if(r.type==='characterData'){if(r.target.nodeValue===MINE.get(r.target))continue;ORIG.set(r.target,r.target.nodeValue);trText(r.target)}
+    else r.addedNodes.forEach(trTree);
+  }
+  trObs.takeRecords();
+});
+function applyLang(){
+  document.documentElement.lang=LANG;
+  trTree(document.body);trObs.takeRecords();
+  $('langBtn').textContent=LANG==='en'?'🇮🇹':'🇬🇧';
+}
+function toggleLang(){
+  LANG=LANG==='en'?'it':'en';DB.settings.lang=LANG;save();applyLang();
+  const v=document.querySelector('.view.on');if(v)show(v.id.slice(2));
+}
+
+/* ---------- file sul telefono (solo app Android) ---------- */
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const FS=NATIVE?Capacitor.Plugins.Filesystem:null;
+if(NATIVE)document.documentElement.classList.add('native');
+const DIR='CassaMercatino';
+let fileReady=false,fileTimer=null,fileErr='',lastFileSave=null,wasEmpty=false;
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function mainFile(){return lsGet('xmaspos_file')||'cassa-dati.json'}
+function scheduleFileSave(){if(!FS||!fileReady)return;clearTimeout(fileTimer);fileTimer=setTimeout(fileSave,400)}
+async function fsWrite(path,data){await FS.writeFile({path:DIR+'/'+path,data,directory:'DOCUMENTS',encoding:'utf8',recursive:true})}
+async function fileSave(retry){
+  const data=JSON.stringify({app:'xmaspos',version:APP_VERSION,exported:new Date().toISOString(),...DB});
+  try{
+    await fsWrite(mainFile(),data);
+    await fsWrite('giorni/backup-'+dayKey(Date.now())+'.json',data);
+    fileErr='';lastFileSave=new Date();
+  }catch(e){
+    if(!retry&&!lsGet('xmaspos_file')){ // file creato da un'installazione precedente: uso un nome nuovo
+      lsSet('xmaspos_file','cassa-dati-'+Date.now().toString(36)+'.json');return fileSave(true)}
+    fileErr=String(e&&e.message||e);toast('⚠ Salvataggio su file non riuscito');
+  }
+  if($('v-set').classList.contains('on'))renderFileState();
+}
+async function fileInit(){
+  if(!FS)return;
+  try{await FS.requestPermissions()}catch(e){}
+  if(wasEmpty){ // app appena installata: cerco i dati salvati
+    try{
+      const r=await FS.readFile({path:DIR+'/cassa-dati.json',directory:'DOCUMENTS',encoding:'utf8'});
+      const d=JSON.parse(r.data);
+      if(d.products&&d.sales&&(d.products.length||d.sales.length)&&await ask(`Ho trovato i dati salvati sul telefono (${d.products.length} prodotti, ${d.sales.length} vendite).\nLi ripristino?`)){
+        DB={ver:2,settings:d.settings,products:d.products,sales:d.sales};DB.settings.pin=DB.settings.pin||'';
+        lsSet(KEY,JSON.stringify(DB));unlocked=!DB.settings.pin;applyHeader();applyMode();show('cassa');toast('Dati ripristinati');
+      }
+    }catch(e){}
+  }
+  fileReady=true;fileSave();
+}
+function renderFileState(){
+  const el=$('fileState');if(!el)return;
+  if(!NATIVE){el.innerHTML='Salvataggio automatico su file disponibile solo nell\'app Android (APK).';return}
+  el.innerHTML=fileErr?`<span style="color:var(--red)">⚠ Errore: ${esc(fileErr)}</span>`:
+    `✅ Automatico in <b>Documenti/${DIR}/${esc(mainFile())}</b><br>+ una copia al giorno in <b>Documenti/${DIR}/giorni/</b>${lastFileSave?'<br>Ultimo salvataggio: '+lastFileSave.toLocaleTimeString(LOC()):''}`;
+}
+
+/* ---------- storage ---------- */
+function load(){
+  try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
+  wasEmpty=!DB;
+  if(!DB)DB={settings:{name:'Christmas Market',low:3,float:0,pin:''},products:[],sales:[]};
+  if(!DB.ver){ // da v1.0.0: tolgo i prodotti di esempio mai usati
+    if(!DB.sales.length&&DB.products.every(p=>!p.price&&!p.stock))DB.products=[];
+    DB.ver=2;DB.settings.pin=DB.settings.pin||'';
+  }
+  save();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Memoria piena! Elimina qualche foto.')}scheduleFileSave()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+const p2=n=>Math.round(n*100);
+const money=n=>'£'+(Math.round(n*100)/100).toFixed(2);
+const moneyK=n=>{const v=Math.round(n*100)/100;return '£'+(v%1?v.toFixed(2):v)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)}
+const prod=id=>DB.products.find(p=>p.id===id);
+const thumb=p=>p.misc?`<div class="ph">✏️</div>`:p.img?`<img src="${p.img}" alt="">`:`<div class="ph">🎁</div>`;
+function ask(msg){return new Promise(res=>{$('askMsg').textContent=msg;$('mAsk').classList.add('on');
+  const done=v=>{$('mAsk').classList.remove('on');res(v)};$('askYes').onclick=()=>done(true);$('askNo').onclick=()=>done(false)})}
+const buzz=n=>navigator.vibrate&&navigator.vibrate(n||15);
+
+/* ---------- lock / kid mode ---------- */
+function isKid(){return !unlocked}
+function applyMode(){
+  document.body.classList.toggle('kid',isKid());
+  $('lockBtn').textContent=isKid()?'🔓 Back Office':'🔒 Till';
+  if(isKid())show('cassa');else renderCartBar();
+}
+async function toggleLock(){
+  if(isKid()){
+    if(!DB.settings.pin){unlocked=true;applyMode();show('prod');return}
+    askPin('PIN Back Office',pin=>{if(pin===DB.settings.pin){unlocked=true;closeM('mPin');applyMode();show('prod')}else{buzz(200);toast('PIN sbagliato');return false}});
+  }else{
+    if(!DB.settings.pin&&!await ask('Non hai un PIN: dal Till si potrà riaprire il Back Office senza PIN. Continuare? (Imposta il PIN in Impostazioni)'))return;
+    unlocked=false;applyMode();
+  }
+}
+function askPin(title,cb){
+  pinBuf='';pinCb=cb;$('pinTitle').textContent=title;drawPin();
+  $('pinPad').innerHTML=[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>`<button onclick="pinKey('${k}')">${k}</button>`).join('');
+  $('mPin').classList.add('on');
+}
+function drawPin(){$('pinDots').textContent='●'.repeat(pinBuf.length)||' '}
+function pinKey(k){
+  if(k==='⌫')pinBuf=pinBuf.slice(0,-1);
+  else if(k==='OK'){if(pinBuf.length<4){toast('Almeno 4 cifre');return}if(pinCb(pinBuf)===false)pinBuf=''}
+  else if(pinBuf.length<8)pinBuf+=k;
+  drawPin();
+}
+function setPin(){
+  askPin('Nuovo PIN (4-8 cifre)',a=>{askPin('Ripeti il PIN',b=>{if(a!==b){toast('Non coincidono');closeM('mPin');return}
+    DB.settings.pin=a;save();closeM('mPin');renderSettings();toast('PIN salvato')})});
+}
+async function removePin(){if(await ask('Togliere il PIN?')){DB.settings.pin='';save();renderSettings()}}
+
+/* ---------- navigation ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){
+  if(isKid()&&v!=='cassa')v='cassa';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  ({cassa:renderPOS,prod:renderProducts,sales:renderSales,set:renderSettings})[v]();
+  renderCartBar();
+}
+function closeM(id){$(id).classList.remove('on')}
+function openScr(id){$(id).classList.add('on')}
+function closeScr(id){$(id).classList.remove('on')}
+
+/* ---------- CASSA ---------- */
+function cats(){return [...new Set(DB.products.map(p=>p.cat||'Altro'))].sort()}
+function renderPOS(){
+  const cs=cats();
+  $('catChips').style.display=cs.length>1?'flex':'none';
+  if(catFilter!=='Tutti'&&!cs.includes(catFilter))catFilter='Tutti';
+  $('catChips').innerHTML=['Tutti',...cs].map((c,i)=>`<button class="chip ${c===catFilter?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('catChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{catFilter=b.dataset.c;renderPOS()});
+  const list=DB.products.filter(p=>p.price>0&&(catFilter==='Tutti'||(p.cat||'Altro')===catFilter)).sort((a,b)=>(a.order??0)-(b.order??0));
+  const miscQ=Object.keys(cart).filter(k=>k.startsWith('misc_')).reduce((s,k)=>s+cart[k],0);
+  const miscTile=`<div class="prod misc ${miscQ?'sel':''}" onclick="openMisc()">${miscQ?`<span class="q">${miscQ}</span>`:''}<div class="ph">✏️</div><div class="n">Misc</div><div class="p" style="font-size:16px;color:var(--mut)">prezzo libero</div></div>`;
+  if(!list.length){
+    $('posGrid').innerHTML=miscTile+`<div class="empty" style="grid-column:1/-1">${DB.products.length?'Nessun prodotto con prezzo.':'Ancora nessun prodotto.'}<br><br>${isKid()?'Ancora nessun prodotto in magazzino 🙂':'Vai su 📦 Magazzino e tocca “+ Nuovo”.'}</div>`;return}
+  const low=+DB.settings.low||0;
+  $('posGrid').innerHTML=miscTile+list.map(p=>{
+    const q=cart[p.id]||0,left=p.stock-q;
+    return `<div class="prod ${q?'sel':''} ${p.stock<=0?'out':''}" onclick="addCart('${p.id}')">
+      ${q?`<span class="q">${q}</span>`:''}
+      ${!isKid()?`<span class="s ${left<=low?'low':''}">${left}</span>`:''}
+      ${thumb(p)}${p.stock<=0?'<div class="fin">FINITO</div>':''}${hasOffer(p)?`<div class="deal">🎁 ${offerLbl(p)}</div>`:''}
+      <div class="n">${esc(p.name)}</div><div class="p">${moneyK(p.price)}</div></div>`}).join('');
+}
+async function addCart(id){
+  const p=prod(id),q=(cart[id]||0)+1;
+  if(q>p.stock&&!await ask(`Il magazzino dice che "${p.name}" è finito.\nVendi lo stesso?`))return;
+  cart[id]=q;buzz();renderPOS();renderCartBar();
+}
+function cartItems(){return Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>({p:id.startsWith('misc_')?{id,name:'Misc',price:MISC[id],misc:true}:prod(id),q})).filter(x=>x.p&&x.p.price!=null)}
+function hasOffer(p){return p&&!p.misc&&p.offerQty>1&&p.offerPrice>0}
+function offerLbl(p){return `${p.offerQty} per ${moneyK(p.offerPrice)}`}
+function lineOffer(p,q){if(!hasOffer(p)||q<p.offerQty)return 0;const d=Math.floor(q/p.offerQty)*(p.offerQty*p.price-p.offerPrice);return d>0?Math.round(d*100)/100:0}
+function subtotal(){return cartItems().reduce((s,x)=>s+x.p.price*x.q,0)}
+function offerDisc(){return Math.round(cartItems().reduce((s,x)=>s+lineOffer(x.p,x.q),0)*100)/100}
+function discount(){if(isKid())return 0;const d=parseFloat($('cDisc').value)||0;return Math.min(Math.max(d,0),subtotal()-offerDisc())}
+function total(){return Math.round((subtotal()-offerDisc()-discount())*100)/100}
+function renderCartBar(){
+  const n=cartItems().length,onPOS=$('v-cassa').classList.contains('on');
+  $('payBar').classList.toggle('hide',!n||!onPOS);
+  $('barTot').textContent=moneyK(subtotal()-offerDisc());
+}
+async function clearCart(){if(!cartItems().length)return;if(isKid()&&!await ask('Cancello tutto il conto?'))return;cart={};MISC={};renderPOS();renderCartBar()}
+
+/* pay screen */
+function openPay(){$('cDisc').value='';$('discBox').style.display=isKid()?'none':'block';renderPay();openScr('scrPay')}
+function renderPay(){
+  const items=cartItems();
+  if(!items.length){closeScr('scrPay');renderPOS();renderCartBar();return}
+  $('payList').innerHTML=items.map(({p,q})=>`<div class="it">${thumb(p)}
+    <div class="grow"><div style="font-weight:600;font-size:16px">${esc(p.name)}</div><div class="mut">${moneyK(p.price)} l'uno</div>${hasOffer(p)?`<div class="offl"><span>🎁 ${offerLbl(p)}</span>${lineOffer(p,q)?` <span>−${money(lineOffer(p,q))}</span>`:''}</div>`:''}</div>
+    <div class="qty"><button onclick="chgQty('${p.id}',-1)">−</button><b>${q}</b><button onclick="chgQty('${p.id}',1)">+</button></div></div>`).join('');
+  renderPayTot();
+}
+function renderPayTot(){$('payTot').textContent=money(total())}
+function chgQty(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id]){delete cart[id];delete MISC[id]}renderPay();renderPOS();renderCartBar()}
+
+/* misc: prezzo libero */
+let miscBuf='';
+function openMisc(){miscBuf='';
+  $('miscPad').innerHTML=['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button onclick="miscKey('${k}')">${k}</button>`).join('');
+  drawMisc();openScr('scrMisc')}
+function miscKey(k){
+  if(k==='⌫')miscBuf=miscBuf.slice(0,-1);
+  else if(k==='.'){if(!miscBuf.includes('.'))miscBuf=(miscBuf||'0')+'.'}
+  else{const d=miscBuf.split('.')[1];if(d!==undefined&&d.length>=2)return;if(miscBuf.replace('.','').length>=6)return;miscBuf=(miscBuf==='0'?'':miscBuf)+k}
+  buzz();drawMisc()}
+function drawMisc(){$('miscDisp').textContent='£'+(miscBuf||'0');$('miscAdd').disabled=!(parseFloat(miscBuf)>0)}
+function addMisc(){const v=Math.round(parseFloat(miscBuf)*100)/100;if(!(v>0))return;
+  const id='misc_'+uid();MISC[id]=v;cart[id]=1;closeScr('scrMisc');renderPOS();renderCartBar();toast('Aggiunto Misc '+money(v))}
+
+/* cash */
+function moneyBtn(m,extra){return `<button class="${m.t==='note'?'note':'coin '+m.t}" ${m.t==='note'?`style="background:${m.c}"`:''} ${extra||''}>${m.l}</button>`}
+function openCash(){
+  recv=0;
+  $('cashTot').textContent=money(total());
+  $('recvBtns').innerHTML=RECV.map(v=>moneyBtn(MONEY.find(m=>m.v===v),`onclick="recv+=${v};buzz();renderCash()"`)).join('')+`<button class="btn sec" style="height:58px" onclick="recv=${p2(total())};renderCash()">Soldi<br>giusti</button>`;
+  renderCash();openScr('scrCash');
+}
+function breakdown(p){const out=[];for(const m of MONEY){const n=Math.floor(p/m.v);if(n){out.push({m,n});p-=n*m.v}}return out}
+function renderCash(){
+  const tot=p2(total()),diff=recv-tot;
+  $('recvTot').textContent=money(recv/100);
+  const box=$('chgBox');
+  if(recv===0){box.className='change need';$('chgLbl').textContent='';$('chgVal').textContent='Tocca i soldi ☝️';$('chgCoins').innerHTML='';$('cashDone').disabled=true;return}
+  if(diff<0){box.className='change need';$('chgLbl').textContent='MANCANO ANCORA';$('chgVal').textContent=money(-diff/100);$('chgCoins').innerHTML='';$('cashDone').disabled=true;return}
+  box.className='change';$('cashDone').disabled=false;
+  if(diff===0){$('chgLbl').textContent='';$('chgVal').textContent='Niente resto 👍';$('chgCoins').innerHTML='';return}
+  $('chgLbl').textContent='DAI DI RESTO';$('chgVal').textContent=money(diff/100);
+  $('chgCoins').innerHTML=breakdown(diff).map(({m,n})=>`<span style="position:relative;display:inline-block">${moneyBtn(m,'tabindex="-1" style="pointer-events:none;'+(m.t==='note'?'background:'+m.c:'')+'"')}${n>1?`<span class="x2" style="position:absolute;top:-8px;right:-8px;background:#222;color:#fff;border-radius:12px;font-size:14px;padding:2px 7px">×${n}</span>`:''}</span>`).join('');
+}
+
+function confirmSale(method){
+  const items=cartItems();if(!items.length)return;
+  const t=total(),given=method==='cash'?recv/100:null;
+  if(method==='cash'&&p2(given)<p2(t))return;
+  DB.sales.push({id:uid(),ts:Date.now(),items:items.map(({p,q})=>({pid:p.misc?null:p.id,name:p.name,price:p.price,cost:p.cost||0,qty:q,disc:lineOffer(p,q)})),
+    subtotal:subtotal(),offer:offerDisc(),discount:discount(),total:t,method,given});
+  items.forEach(({p,q})=>{if(!p.misc)p.stock-=q});save();
+  cart={};MISC={};['scrPay','scrCash'].forEach(closeScr);
+  $('okSub').textContent=method==='cash'&&given>t?`Resto dato: ${money(given-t)}`:'';
+  openScr('scrOk');buzz([40,60,40]);
+  setTimeout(()=>closeScr('scrOk'),2200);
+  renderPOS();renderCartBar();
+}
+
+/* ---------- MAGAZZINO ---------- */
+function renderProducts(){
+  const q=$('prodSearch').value.trim().toLowerCase(),low=+DB.settings.low||0;
+  const list=DB.products.filter(p=>!q||p.name.toLowerCase().includes(q)||(p.cat||'').toLowerCase().includes(q)).sort((a,b)=>(a.order??0)-(b.order??0));
+  $('stockTot').textContent=DB.products.reduce((s,p)=>s+Math.max(0,p.stock),0);
+  $('stockVal').textContent=money(DB.products.reduce((s,p)=>s+Math.max(0,p.stock)*p.price,0));
+  $('prodList').innerHTML=list.length?list.map(p=>`<div class="it" onclick="editProduct('${p.id}')">${thumb(p)}
+    <div class="grow"><div>${esc(p.name)} <span class="tag">${esc(p.cat||'Altro')}</span></div>
+    <div class="mut">${p.price?money(p.price):'<span style="color:var(--warn)">senza prezzo: non appare in cassa</span>'}${p.cost?` · costo ${money(p.cost)} · margine ${money(p.price-p.cost)}`:''}</div>${hasOffer(p)?`<div class="offl">🎁 ${offerLbl(p)}</div>`:''}</div>
+    <div style="text-align:right"><div class="big" style="font-size:20px;color:${p.stock<=0?'#999':p.stock<=low?'var(--warn)':'inherit'}">${p.stock}</div><div class="mut">pz</div></div></div>`).join('')
+    :`<div class="empty">${DB.products.length?'Nessun risultato':'Magazzino vuoto.<br>Tocca “+ Nuovo”, fai la foto e metti prezzo e pezzi.'}</div>`;
+}
+$('prodSearch').oninput=renderProducts;
+function editProduct(id){
+  editId=id||null;const p=id?prod(id):{name:'',cat:'',price:'',cost:'',stock:0,img:null};
+  $('pTitle').textContent=id?'Modifica prodotto':'Nuovo prodotto';
+  $('pName').value=p.name;$('pCat').value=p.cat||'';$('pOffQ').value=p.offerQty||'';$('pOffP').value=p.offerPrice||'';$('pPrice').value=p.price||'';$('pCost').value=p.cost||'';$('pStock').value=p.stock;
+  $('pDel').style.display=id?'':'none';
+  $('catList').innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join('');
+  pImg=p.img;drawPImg();$('mProd').classList.add('on');
+}
+function drawPImg(){$('pImgBox').innerHTML=pImg?`<img src="${pImg}" style="width:100%;height:100%;object-fit:cover">`:'📷'}
+function bumpStock(d){$('pStock').value=(parseInt($('pStock').value)||0)+d}
+function loadPImg(inp){
+  const f=inp.files[0];if(!f)return;
+  const img=new Image();img.onload=()=>{
+    const S=320,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+    const m=Math.min(img.width,img.height);  // ritaglio quadrato centrale
+    x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S);
+    pImg=c.toDataURL('image/jpeg',.72);drawPImg();URL.revokeObjectURL(img.src)};
+  img.src=URL.createObjectURL(f);inp.value='';
+}
+function saveProduct(){
+  const name=$('pName').value.trim();if(!name){toast('Inserisci un nome');return}
+  const data={name,cat:$('pCat').value.trim()||'Altro',price:parseFloat($('pPrice').value)||0,cost:parseFloat($('pCost').value)||0,stock:parseInt($('pStock').value)||0,img:pImg,offerQty:parseInt($('pOffQ').value)||0,offerPrice:parseFloat($('pOffP').value)||0};
+  if(data.offerQty>1&&data.offerPrice>0&&data.offerPrice>=data.offerQty*data.price){toast('Offerta non conveniente: controlla il prezzo');return}
+  if(editId)Object.assign(prod(editId),data);else DB.products.push({id:uid(),order:Date.now(),...data});
+  save();closeM('mProd');renderProducts();toast(data.price?'Salvato':'Salvato — senza prezzo non appare in cassa');
+}
+async function delProduct(){
+  const p=prod(editId);if(!await ask(`Eliminare "${p.name}"? Le vendite passate restano.`))return;
+  DB.products=DB.products.filter(x=>x.id!==editId);delete cart[editId];save();closeM('mProd');renderProducts();
+}
+
+/* ---------- VENDITE ---------- */
+const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function calcStats(list){
+  const r={rev:0,cost:0,disc:0,pcs:0,noCost:0,misc:0,by:{}};
+  list.forEach(s=>{r.rev+=s.total;r.disc+=(s.discount||0)+(s.offer||0);s.items.forEach(i=>{
+    const c=(i.cost||0)*i.qty;r.cost+=c;r.pcs+=i.qty;
+    if(!i.pid)r.misc+=i.price*i.qty;else if(!i.cost)r.noCost+=i.qty;
+    const k=i.pid||i.name;r.by[k]=r.by[k]||{name:i.name,pid:i.pid,q:0,v:0,c:0};r.by[k].q+=i.qty;r.by[k].v+=i.price*i.qty-(i.disc||0);r.by[k].c+=c})});
+  r.profit=r.rev-r.cost;return r}
+function openKidStats(){
+  const today=dayKey(Date.now()),ss=DB.sales.filter(s=>dayKey(s.ts)===today),st=calcStats(ss);
+  $('kTot').textContent=money(st.rev);
+  $('kSub').textContent=st.pcs?`${st.pcs} ${st.pcs===1?'pezzo':'pezzi'} · ${ss.length} ${ss.length===1?'cliente':'clienti'} ${st.rev>=50?'🤩':'🎉'}`:'Ancora niente… forza! 💪';
+  const top=Object.values(st.by).sort((a,b)=>b.q-a.q);
+  $('kList').innerHTML=top.length?top.map(a=>{const p=a.pid?prod(a.pid):{misc:true};return `<div class="it">${thumb(p||{})}<div class="grow" style="font-size:17px;font-weight:600">${esc(a.name)}</div><b style="font-size:20px">${a.q}×</b><span style="width:70px;text-align:right;font-weight:700">${money(a.v)}</span></div>`}).join(''):'<div class="empty">Nessuna vendita oggi</div>';
+  $('kAll').textContent=money(calcStats(DB.sales).rev);
+  openScr('scrKid')}
+function renderSales(){
+  const today=dayKey(Date.now());
+  const days=[...new Set([today,...DB.sales.map(s=>dayKey(s.ts))])].sort().reverse();
+  const prev=$('dayPick').value;
+  $('dayPick').innerHTML=`<option value="all">Tutto il periodo</option>`+days.map(d=>`<option value="${d}">${d===today?'Oggi — ':''}${new Date(d+'T12:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})}</option>`).join('');
+  $('dayPick').value=prev&&[...$('dayPick').options].some(o=>o.value===prev)?prev:today;
+  const sel=$('dayPick').value,ss=DB.sales.filter(s=>sel==='all'||dayKey(s.ts)===sel);
+  const st=calcStats(ss),all=calcStats(DB.sales);
+  $('pTitleSel').textContent=sel==='all'?'Profitto totale':(sel===today?'Profitto di oggi':'Profitto del giorno');
+  $('pProfit').textContent=money(st.profit);$('pProfit').className='profit'+(st.profit<0?' neg':'');
+  $('pMargin').textContent=st.rev?'margine '+Math.round(st.profit/st.rev*100)+'%':'';
+  $('sTot').textContent=money(st.rev);$('pCost').textContent=money(st.cost);$('pDisc').textContent=st.disc?'−'+money(st.disc):money(0);
+  $('pPcs').textContent=st.pcs;$('sCount').textContent=ss.length;
+  const w=[];if(st.noCost)w.push(`⚠ ${st.noCost} pz venduti senza costo impostato: il profitto reale è più basso.`);
+  if(st.misc)w.push(`ℹ Misc: ${money(st.misc)} contati tutti come profitto (non hanno costo).`);
+  $('pWarn').innerHTML=w.map(x=>`<div class="warn">${x}</div>`).join('');
+  $('allBox').style.display=sel==='all'?'none':'block';
+  $('aTot').textContent=money(all.rev);$('aProfit').textContent=money(all.profit);
+  const flt=+DB.settings.float||0;
+  $('sCash').textContent=money(st.rev+(sel!=='all'?flt:0));
+  const top=Object.values(st.by).sort((a,b)=>b.q-a.q),mx=top[0]?.q||1;
+  $('topList').innerHTML=top.length?top.map(a=>`<div class="it" style="display:block"><div class="row"><span class="grow">${esc(a.name)}</span><b>${a.q} pz</b><span class="mut" style="width:62px;text-align:right">${money(a.v)}</span><span style="width:62px;text-align:right;color:${a.v-a.c<0?'var(--red)':'var(--green)'};font-weight:700">${money(a.v-a.c)}</span></div><div class="bar" style="width:${a.q/mx*100}%"></div></div>`).join(''):'<div class="empty">Nessuna vendita</div>';
+  $('saleList').innerHTML=ss.length?ss.slice().reverse().map(s=>`<div class="it" onclick="saleDetail('${s.id}')"><div class="grow">
+    <div>${new Date(s.ts).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})}${sel==='all'?' · '+new Date(s.ts).toLocaleDateString(LOC()):''}<span class="tag ${s.method}">${s.method==='cash'?'contanti':'carta'}</span>${s.discount?'<span class="tag">sconto</span>':''}</div>
+    <div class="mut">${s.items.map(i=>i.qty+'× '+esc(i.name)).join(', ')}</div></div><b>${money(s.total)}</b></div>`).join(''):'<div class="empty">Nessuno scontrino</div>';
+}
+$('dayPick').onchange=renderSales;
+function saleDetail(id){
+  const s=DB.sales.find(x=>x.id===id);
+  $('saleDetail').innerHTML=`<h2>Scontrino ${new Date(s.ts).toLocaleString(LOC())}</h2>
+    <div class="card list">${s.items.map(i=>`<div class="it"><span class="grow">${i.qty}× ${esc(i.name)}</span><b>${money(i.price*i.qty)}</b></div>`).join('')}</div>
+    <div class="card">${s.discount||s.offer?`<div class="row"><span class="grow">Subtotale</span>${money(s.subtotal)}</div>`:''}${s.offer?`<div class="row"><span class="grow">Offerte</span>−${money(s.offer)}</div>`:''}${s.discount?`<div class="row"><span class="grow">Sconto</span>−${money(s.discount)}</div>`:''}
+    <div class="row"><span class="grow"><b>Totale</b></span><b>${money(s.total)}</b></div>
+    <div class="row"><span class="grow">Pagamento</span>${s.method==='cash'?'Contanti':'Carta'}</div>
+    ${s.method==='cash'&&s.given>s.total?`<div class="row"><span class="grow">Ricevuti / resto</span>${money(s.given)} / ${money(s.given-s.total)}</div>`:''}</div>
+    <div class="row"><button class="btn" onclick="voidSale('${s.id}')">Annulla vendita</button><button class="btn sec grow" onclick="closeM('mSale')">Chiudi</button></div>`;
+  $('mSale').classList.add('on');
+}
+async function voidSale(id){
+  if(!await ask('Annullare questa vendita? I pezzi tornano in magazzino.'))return;
+  const s=DB.sales.find(x=>x.id===id);s.items.forEach(i=>{const p=prod(i.pid);if(p)p.stock+=i.qty});
+  DB.sales=DB.sales.filter(x=>x.id!==id);save();closeM('mSale');renderSales();toast('Vendita annullata');
+}
+
+/* ---------- IMPOSTAZIONI ---------- */
+function renderSettings(){
+  $('setName').value=DB.settings.name;$('setLow').value=DB.settings.low;$('setFloat').value=DB.settings.float||'';
+  $('pinState').innerHTML=DB.settings.pin?'✅ PIN attivo':'<span style="color:var(--warn)">⚠ Nessun PIN</span>';
+  $('pinDel').style.display=DB.settings.pin?'':'none';
+  renderFileState();
+}
+function saveSettings(){
+  DB.settings.name=$('setName').value.trim()||'Christmas Market';
+  DB.settings.low=parseInt($('setLow').value)||0;DB.settings.float=parseFloat($('setFloat').value)||0;
+  save();applyHeader();toast('Salvato');
+}
+function applyHeader(){$('hdrName').textContent=DB.settings.name;$('verFoot').textContent='Cassa Mercatino v'+APP_VERSION+' · funziona offline'}
+async function download(name,data,type){
+  if(FS){try{await fsWrite('export/'+name,data);toast('Salvato in Documenti/'+DIR+'/export');}catch(e){toast('⚠ Non salvato: '+(e.message||e))}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function exportJSON(){download(`cassa-backup-${dayKey(Date.now())}.json`,JSON.stringify({app:'xmaspos',version:APP_VERSION,exported:new Date().toISOString(),...DB}),'application/json')}
+function exportCSV(){
+  const rows=[['data','ora','scontrino','prodotto','qta','prezzo','riga','sconto_scontrino','totale_scontrino','pagamento']];
+  DB.sales.forEach(s=>{const d=new Date(s.ts);s.items.forEach((i,k)=>rows.push([dayKey(s.ts),d.toLocaleTimeString(LOC()),s.id,i.name,i.qty,i.price.toFixed(2),(i.price*i.qty).toFixed(2),k?'':((s.discount||0)+(s.offer||0)).toFixed(2),k?'':s.total.toFixed(2),s.method==='cash'?'contanti':'carta']))});
+  download(`vendite-${dayKey(Date.now())}.csv`,'﻿'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv');
+}
+function importJSON(inp){
+  const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.products||!d.sales)throw 0;
+    if(!await ask(`Ripristinare il backup del ${d.exported?new Date(d.exported).toLocaleString(LOC()):'?'}? I dati attuali verranno sostituiti.`))return;
+    DB={ver:2,settings:d.settings,products:d.products,sales:d.sales};DB.settings.pin=DB.settings.pin||'';save();cart={};applyHeader();show('cassa');toast('Backup ripristinato')}
+    catch(e){toast('File non valido')}};
+  r.readAsText(f);inp.value='';
+}
+function importProducts(inp){
+  const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onload=async()=>{let d;try{d=JSON.parse(r.result);if(d.app!=='xmaspos-products'||!Array.isArray(d.products))throw 0}catch(e){toast('File non valido');return}
+    const n=d.products.length,replace=d.mode==='replace';
+    if(!await ask(replace?`Sostituire tutti i prodotti attuali con ${n} prodotti nuovi?\nVendite, PIN e impostazioni restano.`:`Aggiungere ${n} prodotti nuovi?`))return;
+    const base=replace?0:DB.products.reduce((m,p)=>Math.max(m,p.order||0),0)+1;
+    const list=d.products.map((p,i)=>({id:uid()+i.toString(36),name:String(p.name||'?'),cat:p.cat||'Altro',price:+p.price||0,cost:+p.cost||0,stock:parseInt(p.stock)||0,img:p.img||null,offerQty:parseInt(p.offerQty)||0,offerPrice:+p.offerPrice||0,order:base+(p.order??i)}));
+    DB.products=replace?list:DB.products.concat(list);cart={};MISC={};save();renderProducts();renderCartBar();toast(`Prodotti importati: ${n}`)};
+  r.readAsText(f);inp.value='';
+}
+async function clearSales(){if(await ask('Cancellare TUTTE le vendite? Consiglio: fai prima un backup.')&&await ask('Sicuro?')){DB.sales=[];save();toast('Vendite cancellate')}}
+
+/* ---------- init ---------- */
+load();LANG=DB.settings.lang==='en'?'en':'it';trObs.observe(document.body,{childList:true,subtree:true,characterData:true});applyHeader();
+unlocked=!DB.settings.pin;   // senza PIN parte in Back Office, con PIN parte in Till
+applyMode();show(unlocked&&!DB.products.length?'prod':'cassa');
+history.pushState(null,'');window.addEventListener('popstate',()=>{history.pushState(null,'');const s=[...document.querySelectorAll('.screen.on,.modal.on')].pop();if(s)s.classList.remove('on')});
+applyLang();
+fileInit();
+if(!NATIVE&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script>
+</body>
+</html>
